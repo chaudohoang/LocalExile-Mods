@@ -53,7 +53,8 @@ static class ItemAll
         "/item_all currency 20000, /item_all map 3). /item_all map unique|rare|corrupt|normal [quantity|rarity|pack|currency|scarab|div] [count]: " +
         "only the unique maps, only the best maps (every page full, or until the tab holds count of each base), or plain normal maps; a best map has the affixes that give the most quantity, pack size, currency, scarabs, maps " +
         "and rarity together, at their top values, 20% quality of that kind (default quantity); rare has six affixes, corrupt eight and a corruption implicit. " +
-        "Add clear to empty the Map tab's pages first (the maps there are deleted), e.g. /item_all map corrupt clear";
+        "Add clear to empty the Map tab's pages first (the maps there are deleted), e.g. /item_all map corrupt clear. " +
+        $"/item_all expanded [count]: with the Expanded Currencies mod loaded, every kind its panel lists raised to {MaxCount} (or count); /item_all fills it too";
 
     // A few other names for a tab word, as /stash_add takes them.
     static string? Word(string text) => text.ToLowerInvariant() switch
@@ -81,6 +82,7 @@ static class ItemAll
         {
             if (int.TryParse(arg, out int n) && n >= 1) { count = Math.Min(n, MaxCount); counted = true; }
             else if (only is null && Word(arg) is { } w) only = w;
+            else if (only is null && arg.ToLowerInvariant() is "expanded" or "ec") only = "expanded";
             else if (mapMode == MapMode.Default && arg.ToLowerInvariant() switch
                      {
                          "unique" or "uniques" => MapMode.Unique,
@@ -130,6 +132,12 @@ static class ItemAll
                 lines.Add($"{t.Name}: could not save the stash (see the Gateway log).");
             }
             if (t.Fill == Fill.Maps) relog = true;
+        }
+        // The Expanded Currencies mod's virtual stash, when that mod is loaded: every kind it lists up to MaxCount (or count).
+        if (only is null or "expanded")
+        {
+            if (ExpandedCurrencies.Fill(player, stash, counted ? count : MaxCount) is { } line) lines.Add(line);
+            else if (only == "expanded") lines.Add("Expanded Currencies: that mod is not loaded.");
         }
         foreach (string line in lines) await player.Commands!.Reply(line);
         await player.Commands!.Reply("/item_all done." + (relog ? " Re-enter the area or relog to see new tabs and the maps." : "")
